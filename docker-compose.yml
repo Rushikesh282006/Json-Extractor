@@ -1,0 +1,22 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./Modelfile:/models/Modelfile:ro
+      - ./json_extractor_model-unsloth.Q4_K_M.gguf:/models/json_extractor_model-unsloth.Q4_K_M.gguf:ro
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=json-extractor
+    depends_on:
+      - ollama
+
+volumes:
+  ollama_data:
