@@ -8,18 +8,7 @@ Runs **100% offline on standard CPU-only laptops** (~2.1 GB RAM footprint, no di
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A[Receipt Image] -->|POST /extract-image| B[RapidOCR + Row Clustering]
-    B --> C[Normalized OCR Text]
-    D[Raw OCR Text] -->|POST /extract| C
-    C --> E["Primary: Ollama /api/chat (format='json')"]
-    E --> F{Pydantic ReceiptSchema}
-    F -->|Valid| H[Deterministic Math Reconciliation]
-    F -->|ValidationError| G["Fallback: Ollama (format=JSON Schema)"]
-    G --> F
-    H --> I[Validated JSON + Warnings + Telemetry]
-```
+![Receipt Extraction & Validation Pipeline](docs/architecture.svg)
 
 ### Key Engineering Decisions
 
@@ -64,16 +53,24 @@ flowchart LR
 ## Project Structure
 
 ```text
-├── main.py                  # FastAPI app (/extract, /extract-image, /health, /)
-├── ocr.py                   # RapidOCR engine + reading-order line clustering
-├── Modelfile                # Ollama ChatML template & inference parameters
-├── static/index.html        # Built-in single-page demo UI
+├── main.py                      # FastAPI app (/extract, /extract-image, /health, /)
+├── ocr.py                       # RapidOCR engine + reading-order line clustering
+├── Modelfile                    # Ollama ChatML template & inference parameters
+├── Dockerfile                   # Container image for FastAPI + RapidOCR
+├── docker-compose.yml           # Multi-service stack (FastAPI + Ollama)
+├── requirements.txt             # Runtime Python dependencies
+├── requirements-dev.txt         # Dev/test/evaluation dependencies
+├── static/index.html            # Built-in single-page demo UI
+├── docs/
+│   └── architecture.svg         # Animated pipeline architecture diagram
+├── .github/workflows/ci.yml     # GitHub Actions CI workflow
 ├── eval/
-│   ├── benchmark.py         # CORD-v2 test-split evaluation harness
-│   └── results_*.json       # Saved evaluation metrics & per-sample records
+│   ├── benchmark.py             # CORD-v2 test-split evaluation harness
+│   └── results_*.json           # Saved evaluation metrics & per-sample records
 ├── tests/
-│   └── test_api.py          # Mocked pytest unit & endpoint tests (14 tests)
-└── Json_Extractor           # Colab QLoRA fine-tuning & GGUF export notebook
+│   └── test_api.py              # Mocked pytest unit & endpoint tests (14 tests)
+└── notebooks/
+    └── finetune_cord_v2.ipynb   # Colab QLoRA fine-tuning & GGUF export notebook
 ```
 
 ---
@@ -84,9 +81,11 @@ flowchart LR
 
 - Python 3.11+
 - [Ollama](https://ollama.com/) installed and running (`http://localhost:11434`)
-- Place `json_extractor_model-unsloth.Q4_K_M.gguf` in the project root, then register the model:
+- Download the quantized GGUF weights (`json_extractor_model-unsloth.Q4_K_M.gguf`) from [Hugging Face (`RPJ2806-Jagatap/qwen2.5-3b-receipt-json-gguf`)](https://huggingface.co/RPJ2806-Jagatap/qwen2.5-3b-receipt-json-gguf) into the project root, then register the model with Ollama:
 
 ```bash
+pip install huggingface_hub
+hf download RPJ2806-Jagatap/qwen2.5-3b-receipt-json-gguf json_extractor_model-unsloth.Q4_K_M.gguf --local-dir .
 ollama create json-extractor -f Modelfile
 ```
 
@@ -97,8 +96,15 @@ python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # Linux/macOS:        source .venv/bin/activate
 
-pip install fastapi uvicorn httpx pydantic python-multipart rapidocr-onnxruntime numpy pillow
+pip install -r requirements.txt
 python -m uvicorn main:app --reload
+```
+
+Or run the full stack via Docker Compose:
+
+```bash
+docker compose up --build -d
+docker compose exec ollama sh -c "cd /models && ollama create json-extractor -f Modelfile"
 ```
 
 Open **http://127.0.0.1:8000** for the Web UI, or **http://127.0.0.1:8000/docs** for interactive OpenAPI docs.

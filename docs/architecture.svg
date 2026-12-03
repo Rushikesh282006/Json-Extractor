@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 400" width="1040" height="400" role="img" aria-label="Architecture of the Deterministic Receipt JSON Extractor: image upload and RapidOCR row clustering or direct OCR text, Ollama Qwen2.5-3B primary JSON extraction, Pydantic ReceiptSchema validation with schema fallback, deterministic math reconciliation, and validated JSON output">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f1f"/>
+      <stop offset="1" stop-color="#141a3a"/>
+    </linearGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#64748b"/>
+    </marker>
+    <marker id="ah-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#4ade80"/>
+    </marker>
+    <marker id="ah-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#fb7185"/>
+    </marker>
+    <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <style>
+      .pulse { animation: borderPulse 3s ease-in-out infinite; }
+      @keyframes borderPulse { 0%, 100% { stroke-opacity: .45; } 50% { stroke-opacity: 1; } }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1040" height="400" rx="18" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1039" height="399" rx="18" fill="none" stroke="#38bdf8" stroke-opacity=".25"/>
+
+  <!-- Title & Pill -->
+  <text x="36" y="36" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="17" font-weight="700" fill="#f1f5f9">Receipt Extraction &amp; Validation Pipeline</text>
+  <rect x="788" y="19" width="216" height="24" rx="12" fill="#c084fc" fill-opacity=".14" stroke="#c084fc" stroke-opacity=".6"/>
+  <text x="896" y="35" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="11" fill="#d8b4fe">two-stage auto-healing flow</text>
+
+  <!-- Stage Headers -->
+  <text x="36" y="70" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="11" fill="#38bdf8" letter-spacing="1.4">① INGEST &amp; OCR</text>
+  <text x="402" y="70" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="11" fill="#c084fc" letter-spacing="1.4">② EXTRACTION &amp; VALIDATION</text>
+  <text x="784" y="70" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="11" fill="#4ade80" letter-spacing="1.4">③ RECONCILIATION &amp; OUTPUT</text>
+
+  <!-- Stage Zone Outlines -->
+  <rect x="402" y="82" width="362" height="264" rx="12" fill="#c084fc" fill-opacity=".04" stroke="#c084fc" stroke-opacity=".3" stroke-dasharray="5 4"/>
+  <rect x="784" y="82" width="220" height="202" rx="12" fill="#4ade80" fill-opacity=".04" stroke="#4ade80" stroke-opacity=".3" stroke-dasharray="5 4"/>
+
+  <!-- Connectors -->
+  <!-- Receipt Image -> RapidOCR -->
+  <path d="M186 124 H222" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ah)"/>
+  <!-- RapidOCR -> Merge -> Primary Ollama -->
+  <path d="M372 124 H390 V166 H416" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ah)"/>
+  <!-- Raw OCR Text -> Merge -> Primary Ollama -->
+  <path d="M186 214 H390 V166 H416" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ah)"/>
+  <!-- Primary Ollama -> Pydantic ReceiptSchema -->
+  <path d="M578 166 H608" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- Valid Path: ReceiptSchema -> Math Reconciliation -> Validated JSON -->
+  <path d="M750 166 H772 V128 H798" fill="none" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.6" marker-end="url(#ah-green)"/>
+  <path d="M894 156 V202" fill="none" stroke="#4ade80" stroke-opacity=".75" stroke-width="1.6" marker-end="url(#ah-green)"/>
+
+  <!-- Fallback Loop: ReceiptSchema -> Fallback Ollama -> ReceiptSchema -->
+  <path d="M712 194 V298 H692" fill="none" stroke="#fb7185" stroke-opacity=".8" stroke-width="1.6" marker-end="url(#ah-rose)"/>
+  <path d="M488 298 H452 V232 H644 V196" fill="none" stroke="#fb7185" stroke-opacity=".8" stroke-width="1.6" marker-end="url(#ah-rose)"/>
+
+  <!-- Edge Labels -->
+  <rect x="750" y="139" width="44" height="16" rx="4" fill="#0f172a" stroke="#4ade80" stroke-opacity=".5"/>
+  <text x="772" y="150" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9" fill="#4ade80">valid</text>
+
+  <text x="717" y="248" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9" fill="#fda4af">ValidationError</text>
+  <text x="458" y="250" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9" fill="#fda4af">re-validate</text>
+
+  <!-- Animated Data Packets -->
+  <circle r="4" fill="#38bdf8" filter="url(#glow)" opacity="0">
+    <animateMotion dur="4.2s" begin="0s" repeatCount="indefinite" path="M111 124 H390 V166 H679"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="4.2s" begin="0s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="4" fill="#38bdf8" filter="url(#glow)" opacity="0">
+    <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite" path="M111 214 H390 V166 H679"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="4.2s" begin="2.1s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="4" fill="#4ade80" filter="url(#glow)" opacity="0">
+    <animateMotion dur="3.6s" begin="0.8s" repeatCount="indefinite" path="M498 166 H772 V128 H894 V232"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="3.6s" begin="0.8s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="3.6" fill="#fb7185" filter="url(#glow)" opacity="0">
+    <animateMotion dur="4.8s" begin="1.4s" repeatCount="indefinite" path="M712 194 V298 H452 V232 H644 V196"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="4.8s" begin="1.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Stage 1 Nodes -->
+  <rect x="36" y="96" width="150" height="56" rx="10" fill="#121a33" stroke="#38bdf8" stroke-opacity=".75"/>
+  <text x="111" y="121" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="600" fill="#e2e8f0">Receipt Image</text>
+  <text x="111" y="138" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#94a3b8">POST /extract-image</text>
+
+  <rect x="222" y="96" width="150" height="56" rx="10" fill="#121a33" stroke="#38bdf8" stroke-opacity=".75"/>
+  <text x="297" y="121" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="600" fill="#e2e8f0">RapidOCR</text>
+  <text x="297" y="138" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#94a3b8">box row clustering</text>
+
+  <rect x="36" y="186" width="150" height="56" rx="10" fill="#121a33" stroke="#38bdf8" stroke-opacity=".75"/>
+  <text x="111" y="211" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="600" fill="#e2e8f0">Raw OCR Text</text>
+  <text x="111" y="228" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#94a3b8">POST /extract</text>
+
+  <!-- Stage 2 Nodes -->
+  <rect x="418" y="138" width="160" height="56" rx="10" fill="#121a33" stroke="#c084fc" stroke-opacity=".8"/>
+  <text x="498" y="163" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">Primary: Ollama</text>
+  <text x="498" y="180" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#d8b4fe">Qwen2.5-3B · format='json'</text>
+
+  <rect class="pulse" x="610" y="138" width="140" height="56" rx="10" fill="#1a1033" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="680" y="163" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="700" fill="#f1f5f9">ReceiptSchema</text>
+  <text x="680" y="180" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#d8b4fe">Pydantic normalizers</text>
+
+  <rect x="488" y="270" width="204" height="56" rx="10" fill="#231222" stroke="#fb7185" stroke-opacity=".85"/>
+  <text x="590" y="295" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="600" fill="#ffe4e6">Fallback: Ollama</text>
+  <text x="590" y="312" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#fda4af">format=JSON Schema (8%)</text>
+
+  <!-- Stage 3 Nodes -->
+  <rect x="798" y="100" width="192" height="56" rx="10" fill="#121a33" stroke="#4ade80" stroke-opacity=".8"/>
+  <text x="894" y="125" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">Math Reconciliation</text>
+  <text x="894" y="142" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#86efac">Decimal sum vs total</text>
+
+  <rect x="798" y="204" width="192" height="56" rx="10" fill="#0f2922" stroke="#4ade80" stroke-width="1.4"/>
+  <text x="894" y="229" text-anchor="middle" font-family="'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="700" fill="#f1f5f9">Validated JSON</text>
+  <text x="894" y="246" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" fill="#86efac">data + warnings + meta</text>
+
+  <!-- Footer -->
+  <text x="520" y="382" text-anchor="middle" font-family="'Fira Code','SF Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="10.5" fill="#64748b">Python · FastAPI · Qwen2.5-3B (Q4_K_M) · Ollama · RapidOCR · Pydantic · Docker</text>
+</svg>
