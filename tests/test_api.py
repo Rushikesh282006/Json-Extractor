@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 from pathlib import Path
@@ -6,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -283,10 +285,30 @@ def test_json_log_formatter_includes_request_id_and_extras():
         request_id_ctx.reset(token)
 
 
-def test_extract_image_empty_file():
+def test_extract_image_empty_file(client: TestClient):
     resp = client.post(
         "/extract-image",
         files={"file": ("blank.png", b"", "image/png")},
     )
     assert resp.status_code == 422
-    
+
+
+def test_read_bounded_upload_aborts_before_reading_entire_stream():
+    class FakeUpload:
+        def __init__(self, total_chunks: int = 10):
+            self.remaining = total_chunks
+            self.reads = 0
+
+        async def read(self, size: int) -> bytes:
+            if self.remaining <= 0:
+                return b""
+            self.remaining -= 1
+            self.reads += 1
+            return b"a" * size
+
+    fake_file = FakeUpload(total_chunks=10)
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(main.read_bounded_upload(fake_file, max_bytes=100, chunk_size=40))
+
+    assert exc_info.value.status_code == 413
+    assert fake_file.reads == 3
