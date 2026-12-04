@@ -180,7 +180,7 @@ def test_extract_invalid_after_fallback_returns_500(client: TestClient, monkeypa
 
 
 def test_extract_image_happy_path(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(main, "extract_text_from_image", lambda _: "Latte 5.00\nTotal 5.00")
+    monkeypatch.setattr(main, "extract_text_from_image", lambda *_, **__ : "Latte 5.00\nTotal 5.00")
     valid_json = json.dumps(
         {
             "menu": [{"nm": "Latte", "price": "5.00"}],
@@ -209,7 +209,7 @@ def test_extract_image_invalid_file_returns_422(client: TestClient):
 
 
 def test_extract_image_empty_ocr_returns_422(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(main, "extract_text_from_image", lambda _: "   ")
+    monkeypatch.setattr(main, "extract_text_from_image", lambda *_, **__ : "   ")
     resp = client.post(
         "/extract-image",
         files={"file": ("blank.png", b"fake-png-bytes", "image/png")},
@@ -224,3 +224,69 @@ def test_extract_image_too_large_returns_413(client: TestClient):
         files={"file": ("huge.png", oversized, "image/png")},
     )
     assert resp.status_code == 413
+
+
+def test_request_id_generated_and_propagated(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    mock_get = AsyncMock(
+        return_value=make_httpx_response({"models": [{"name": "json-extractor:latest"}]})
+    )
+    monkeypatch.setattr(main.http_client, "get", mock_get)
+
+    resp_auto = client.get("/health")
+    assert resp_auto.status_code == 200
+    assert resp_auto.headers.get("X-Request-ID")
+
+    resp_custom = client.get("/health", headers={"X-Request-ID": "req-abc-123"})
+    assert resp_custom.status_code == 200
+    assert resp_custom.headers.get("X-Request-ID") == "req-abc-123"
+
+
+def test_settings_from_env_overrides(monkeypatch: pytest.MonkeyPatch):
+    from config import Settings
+
+    monkeypatch.setenv("OLLAMA_URL", "http://ollama:11434")
+    monkeypatch.setenv("OLLAMA_MODEL", "custom-model")
+    monkeypatch.setenv("OLLAMA_TIMEOUT_SECONDS", "240")
+    monkeypatch.setenv("LOG_FORMAT", "text")
+
+    cfg = Settings.from_env()
+    assert cfg.ollama_url == "http://ollama:11434"
+    assert cfg.ollama_model == "custom-model"
+    assert cfg.ollama_timeout_seconds == 240.0
+    assert cfg.log_format == "text"
+
+
+def test_json_log_formatter_includes_request_id_and_extras():
+    import logging
+    from config import JsonLogFormatter, RequestIdFilter, request_id_ctx
+
+    formatter = JsonLogFormatter()
+    filt = RequestIdFilter()
+    token = request_id_ctx.set("trace-99")
+    try:
+        record = logging.LogRecord(
+            name="json_extractor",
+            level=logging.INFO,
+            pathname=__file__,
+            lineno=1,
+            msg="extract_completed",
+            args=(),
+            exc_info=None,
+        )
+        record.latency_ms = 42.5
+        filt.filter(record)
+        parsed = json.loads(formatter.format(record))
+        assert parsed["request_id"] == "trace-99"
+        assert parsed["message"] == "extract_completed"
+        assert parsed["latency_ms"] == 42.5
+    finally:
+        request_id_ctx.reset(token)
+
+
+def test_extract_image_empty_file():
+    resp = client.post(
+        "/extract-image",
+        files={"file": ("blank.png", b"", "image/png")},
+    )
+    assert resp.status_code == 422
+    

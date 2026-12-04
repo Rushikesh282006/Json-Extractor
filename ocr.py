@@ -2,8 +2,8 @@ import io
 from functools import lru_cache
 from statistics import median
 from typing import List, Tuple
-
-from PIL import Image, UnidentifiedImageError
+import numpy as np 
+from PIL import Image, ImageOps, UnidentifiedImageError
 from rapidocr_onnxruntime import RapidOCR
 
 
@@ -58,17 +58,25 @@ def _sort_boxes_reading_order(detections: list) -> str:
     return "\n".join(lines)
 
 
-def extract_text_from_image(image_bytes: bytes) -> str:
+def extract_text_from_image(image_bytes: bytes,max_pixels: int=25_000_000) -> str:
     """Validate image bytes and return OCR text in reading order."""
     if not image_bytes:
         raise ValueError("Uploaded file is empty.")
 
     try:
         with Image.open(io.BytesIO(image_bytes)) as img:
+            if img.format not in {"PNG", "JPEG", "WEBP", "BMP", "TIFF"}: 
+                raise ValueError(f"Unsupported image format: {img.format}")
+
+            if img.width * img.height > max_pixels:
+                raise ValueError(f"Image exceeds {max_pixels} pixel limit.")
+
             img.verify()
-    except (UnidentifiedImageError, OSError) as err:
+        with Image.open(io.BytesIO(image_bytes)) as img:
+            rgb_array = np.array(ImageOps.exif_transpose(img).convert("RGB"))
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
         raise ValueError("Uploaded file is not a valid image.") from err
 
     engine = get_ocr_engine()
-    detections, _ = engine(image_bytes)
+    detections, _ = engine(rgb_array)
     return _sort_boxes_reading_order(detections or [])

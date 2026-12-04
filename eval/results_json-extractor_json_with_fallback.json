@@ -1,0 +1,216 @@
+{
+  "summary": {
+    "model": "json-extractor",
+    "mode": "json_with_fallback",
+    "samples": 5,
+    "schema_valid_rate": 1.0,
+    "fallback_rate": 0.0,
+    "total_price_acc": 1.0,
+    "subtotal_acc": 1.0,
+    "tax_acc": 1.0,
+    "menu_precision": 0.75,
+    "menu_recall": 0.6,
+    "menu_f1": 0.6667,
+    "p50_ms": 118366.1,
+    "p95_ms": 121128.1
+  },
+  "records": [
+    {
+      "idx": 0,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 121128.1,
+      "gt": {
+        "menu_pairs": [
+          [
+            "-ticket cp",
+            "60.000"
+          ]
+        ],
+        "subtotal_price": "60.000",
+        "tax_price": "5.455",
+        "total_price": "60.000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "TICKET CP 2",
+            "cnt": "901016 -TICKET CP 2",
+            "price": "60.000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "60.000",
+          "tax_price": "5.455"
+        },
+        "total": {
+          "total_price": "60.000"
+        }
+      }
+    },
+    {
+      "idx": 1,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 89863.8,
+      "gt": {
+        "menu_pairs": [
+          [
+            "j.stb promo",
+            "17500"
+          ],
+          [
+            "y.b.bat",
+            "46000"
+          ],
+          [
+            "y.baso prom",
+            "27500"
+          ]
+        ],
+        "subtotal_price": "",
+        "tax_price": "",
+        "total_price": "91000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "J.STB PROMO",
+            "cnt": null,
+            "price": "17500"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "91000"
+        }
+      }
+    },
+    {
+      "idx": 2,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 118366.1,
+      "gt": {
+        "menu_pairs": [
+          [
+            "jasmine mt ( l )",
+            "24,000"
+          ],
+          [
+            "coconut jelly ( l )",
+            "4,000"
+          ]
+        ],
+        "subtotal_price": "28,000",
+        "tax_price": "",
+        "total_price": "28,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "JASMINE MT ( L )",
+            "cnt": "1",
+            "price": "24,000"
+          },
+          {
+            "nm": "COCONUT JELLY ( L )",
+            "cnt": "1",
+            "price": "4,000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "28,000",
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "28,000"
+        }
+      }
+    },
+    {
+      "idx": 3,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 81477.8,
+      "gt": {
+        "menu_pairs": [
+          [
+            "donat gula",
+            "11,000"
+          ]
+        ],
+        "subtotal_price": "11,000",
+        "tax_price": "",
+        "total_price": "11,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "@11000 DONAT GULA",
+            "cnt": "1X",
+            "price": "11,000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "11,000",
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "11,000"
+        }
+      }
+    },
+    {
+      "idx": 4,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 137934.9,
+      "gt": {
+        "menu_pairs": [
+          [
+            "ice blackcoffe",
+            "82,000"
+          ],
+          [
+            "avocado coffee",
+            "61,000"
+          ],
+          [
+            "chiken katsu ff",
+            "51,000"
+          ]
+        ],
+        "subtotal_price": "194,000",
+        "tax_price": "",
+        "total_price": "174,600"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "ICE BLACKCOFFE",
+            "cnt": "2",
+            "price": "82,000"
+          },
+          {
+            "nm": "AVOCADO COFFEE",
+            "cnt": "1",
+            "price": "61,000"
+          },
+          {
+            "nm": "CHIKEN KATSU FF",
+            "cnt": "1",
+            "price": "51,000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "194,000",
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "174,600"
+        }
+      }
+    }
+  ]
+}

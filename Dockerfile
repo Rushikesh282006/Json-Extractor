@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py ocr.py ./
+COPY config.py extractor.py main.py ocr.py reconciliation.py schemas.py ./
 COPY static/ ./static/
 
 EXPOSE 8000

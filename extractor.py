@@ -1,0 +1,133 @@
+
+from typing import Any, Dict, Optional, Tuple
+import logging
+import time
+import httpx
+
+
+
+from fastapi import HTTPException, status
+from pydantic import ValidationError
+
+from config import Settings 
+from reconciliation import reconcile_receipt
+from schemas import ExtractionMeta, ExtractionResponse, HealthResponse, ReceiptSchema
+
+async def call_ollama(client: httpx.AsyncClient, settings: Settings, raw_ocr_text: str, response_format: Any) -> Tuple[str, Optional[int], Optional[int]]:
+    request_body: Dict[str, Any] = {
+        "model": settings.ollama_model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a precise data extraction engine. Extract details into valid, raw JSON only.",
+            },
+            {
+                "role": "user",
+                "content": f"Extract the receipt details into JSON.\n\n{raw_ocr_text}",
+            },
+        ],
+        "format": response_format,
+        "stream": False,
+        "keep_alive": settings.ollama_keep_alive,
+        "options": {
+            "temperature": 0.0,
+            "num_ctx": settings.ollama_num_ctx,
+            "num_predict": settings.ollama_num_predict,
+        },
+    }
+
+    try:
+        response = await client.post("/api/chat", json=request_body)
+        response.raise_for_status()
+        result = response.json()
+        content = result["message"]["content"].strip()
+        return content, result.get("prompt_eval_count"), result.get("eval_count")
+    except httpx.ConnectError as err:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Could not connect to Ollama at {settings.ollama_url}.",
+        ) from err
+    except httpx.TimeoutException as err:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Ollama timed out while generating inference.",
+        ) from err
+    except (httpx.HTTPStatusError, KeyError) as err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Ollama returned an upstream error or unexpected response structure.",
+        ) from err
+
+async def run_extraction(client: httpx.AsyncClient, settings: Settings, logger: logging.Logger, raw_ocr_text: str) -> ExtractionResponse:
+    t0 = time.perf_counter()
+    fallback_used = False
+    raw_content, prompt_toks, comp_toks = await call_ollama(client,settings,raw_ocr_text,response_format='json')
+
+    try:
+        validated_data = ReceiptSchema.model_validate_json(raw_content)
+    except ValidationError:
+        fallback_used = True
+        schema = ReceiptSchema.model_json_schema()
+        raw_content, prompt_toks, comp_toks = await call_ollama(client,settings,raw_ocr_text,response_format=schema)
+        try:
+            validated_data = ReceiptSchema.model_validate_json(raw_content)
+        except ValidationError as err:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to validate generated JSON against schema: {raw_content}",
+            ) from err
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    warnings = reconcile_receipt(validated_data)
+    logger.info(
+        "extract_completed",
+        extra={
+            "model": settings.ollama_model,
+            "fallback_used": fallback_used,
+            "latency_ms": latency_ms,
+            "warnings_count": len(warnings),
+            "prompt_tokens": prompt_toks,
+            "completion_tokens": comp_toks,
+        },
+    )
+
+    return ExtractionResponse(
+        status="success",
+        data=validated_data,
+        warnings=warnings,
+        meta=ExtractionMeta(
+            model=settings.ollama_model,
+            latency_ms=latency_ms,
+            fallback_used=fallback_used,
+            prompt_tokens=prompt_toks,
+            completion_tokens=comp_toks,
+        ),
+    )
+
+async def check_ollama_health(client: httpx.AsyncClient, settings: Settings) -> HealthResponse:
+    try:
+        resp = await client.get("/api/tags")
+        resp.raise_for_status()
+        models = [m.get("name", "") for m in resp.json().get("models", [])]
+    except httpx.HTTPError as err:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Ollama unreachable at {settings.ollama_url}.",
+        ) from err
+
+    target_prefix = settings.ollama_model.split(":")[0]
+    model_available = any(
+        m ==  settings.ollama_model or m.split(":")[0] == target_prefix for m in models
+    )
+    if not model_available:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Model '{settings.ollama_model}' is not loaded in Ollama.",
+        )
+
+    return HealthResponse(
+        status="healthy",
+        ollama_url=settings.ollama_url,
+        model=settings.ollama_model,
+        model_available=True,
+    )
