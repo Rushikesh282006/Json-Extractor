@@ -1,0 +1,234 @@
+{
+  "summary": {
+    "model": "json-extractor",
+    "mode": "json_with_fallback",
+    "input_source": "image",
+    "samples": 5,
+    "schema_valid_rate": 0.8,
+    "fallback_rate": 0.2,
+    "total_price_acc": 0.6,
+    "subtotal_acc": 0.5,
+    "tax_acc": 0.0,
+    "menu_precision": 0.4,
+    "menu_recall": 0.4,
+    "menu_f1": 0.4,
+    "mean_cer": 0.1569,
+    "mean_wer": 0.3671,
+    "ocr_p50_ms": 4516.0,
+    "p50_ms": 18998.1,
+    "p95_ms": 23114.1,
+    "low_ocr_err_total_acc": 1.0,
+    "high_ocr_err_total_acc": 0.5
+  },
+  "records": [
+    {
+      "idx": 0,
+      "valid": false,
+      "fallback": false,
+      "latency_ms": 300000.0,
+      "ocr_ms": 10188.4,
+      "cer": 0.1471,
+      "wer": 0.4167,
+      "gt": {
+        "menu_pairs": [
+          [
+            "-ticket cp",
+            "60.000"
+          ]
+        ],
+        "subtotal_price": "60.000",
+        "tax_price": "5.455",
+        "total_price": "60.000"
+      },
+      "pred": "<TIMEOUT>"
+    },
+    {
+      "idx": 1,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 15731.9,
+      "ocr_ms": 4516.0,
+      "cer": 0.0,
+      "wer": 0.0,
+      "gt": {
+        "menu_pairs": [
+          [
+            "j.stb promo",
+            "17500"
+          ],
+          [
+            "y.b.bat",
+            "46000"
+          ],
+          [
+            "y.baso prom",
+            "27500"
+          ]
+        ],
+        "subtotal_price": "",
+        "tax_price": "",
+        "total_price": "91000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "J.STB PROMO",
+            "cnt": null,
+            "price": "17500"
+          },
+          {
+            "nm": "Y.BAT",
+            "cnt": null,
+            "price": "46000"
+          },
+          {
+            "nm": "Y.BASO PROM",
+            "cnt": null,
+            "price": "27500"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "91000"
+        }
+      }
+    },
+    {
+      "idx": 2,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 23114.1,
+      "ocr_ms": 4568.7,
+      "cer": 0.2969,
+      "wer": 0.7778,
+      "gt": {
+        "menu_pairs": [
+          [
+            "jasmine mt ( l )",
+            "24,000"
+          ],
+          [
+            "coconut jelly ( l )",
+            "4,000"
+          ]
+        ],
+        "subtotal_price": "28,000",
+        "tax_price": "",
+        "total_price": "28,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "OSHINE MT(L)",
+            "cnt": null,
+            "price": "24.000"
+          },
+          {
+            "nm": "UCONUI JELLY (L)",
+            "cnt": null,
+            "price": "4,000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "28,000",
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "28.000"
+        }
+      }
+    },
+    {
+      "idx": 3,
+      "valid": true,
+      "fallback": true,
+      "latency_ms": 18998.1,
+      "ocr_ms": 2873.4,
+      "cer": 0.1772,
+      "wer": 0.25,
+      "gt": {
+        "menu_pairs": [
+          [
+            "donat gula",
+            "11,000"
+          ]
+        ],
+        "subtotal_price": "11,000",
+        "tax_price": "",
+        "total_price": "11,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "DONAT GULA",
+            "cnt": null,
+            "price": "11,000"
+          },
+          {
+            "nm": "1X 11000",
+            "cnt": null,
+            "price": "11,000"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "11,000"
+        }
+      }
+    },
+    {
+      "idx": 4,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 18200.2,
+      "ocr_ms": 4034.9,
+      "cer": 0.1633,
+      "wer": 0.3913,
+      "gt": {
+        "menu_pairs": [
+          [
+            "ice blackcoffe",
+            "82,000"
+          ],
+          [
+            "avocado coffee",
+            "61,000"
+          ],
+          [
+            "chiken katsu ff",
+            "51,000"
+          ]
+        ],
+        "subtotal_price": "194,000",
+        "tax_price": "",
+        "total_price": "174,600"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "ICE BLACKCOFFE",
+            "cnt": null,
+            "price": "82,000"
+          },
+          {
+            "nm": "AVUCADO COFFEE",
+            "cnt": null,
+            "price": "61,000"
+          },
+          {
+            "nm": "CHIKEN KATSU FF",
+            "cnt": null,
+            "price": "51.000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "194,000",
+          "tax_price": "19,400"
+        },
+        "total": {
+          "total_price": "174,600"
+        }
+      }
+    }
+  ]
+}

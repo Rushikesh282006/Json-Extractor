@@ -1,4 +1,5 @@
 import argparse
+import io
 import json
 import re
 import statistics
@@ -7,14 +8,18 @@ import time
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
 import httpx
 from datasets import load_dataset
 from pydantic import ValidationError
 
-# Allow importing ReceiptSchema from project root
+# Allow importing project modules from project root
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
+from eval.metrics import compute_cer, compute_wer  # noqa: E402
 from main import ReceiptSchema  # noqa: E402
+from ocr import extract_text_from_image  # noqa: E402
+
 
 OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 SYSTEM_PROMPT = (
@@ -116,19 +121,31 @@ def query_ollama(client: httpx.Client, model: str, ocr_text: str, fmt: Any) -> T
     return resp.json()["message"]["content"].strip(), elapsed_ms
 
 
-def run_benchmark(model: str, mode: str, limit: int) -> None:
+def run_benchmark(
+    model: str, mode: str, limit: int, input_source: str = "gt_ocr"
+) -> None:
     ds = load_dataset("naver-clova-ix/cord-v2", split="test")
-    ds = ds.select_columns(["ground_truth"])
+    if input_source == "image":
+        ds = ds.select_columns(["ground_truth", "image"])
+    else:
+        ds = ds.select_columns(["ground_truth"])
     if limit > 0:
         ds = ds.select(range(min(limit, len(ds))))
 
     schema = ReceiptSchema.model_json_schema()
     latencies: List[float] = []
+    ocr_latencies: List[float] = []
+    cers: List[float] = []
+    wers: List[float] = []
     valid_count = 0
     fallback_count = 0
 
     total_eligible = 0
     total_hits = 0
+    low_err_eligible = 0
+    low_err_hits = 0
+    high_err_eligible = 0
+    high_err_hits = 0
     subtotal_eligible = 0
     subtotal_hits = 0
     tax_eligible = 0
@@ -151,35 +168,58 @@ def run_benchmark(model: str, mode: str, limit: int) -> None:
         )
         for idx, row in enumerate(ds):
             gt = json.loads(row["ground_truth"])
-            ocr_text = build_ocr_text(gt)
+            gt_ocr_text = build_ocr_text(gt)
             gt_parsed = parse_gt_receipt(gt.get("gt_parse", {}))
+
+            ocr_ms = 0.0
+            sample_cer = 0.0
+            sample_wer = 0.0
+            if input_source == "image":
+                buf = io.BytesIO()
+                row["image"].save(buf, format="PNG")
+                ocr_t0 = time.perf_counter()
+                try:
+                    ocr_text = extract_text_from_image(buf.getvalue())
+                except ValueError:
+                    ocr_text = ""
+                ocr_ms = (time.perf_counter() - ocr_t0) * 1000.0
+                sample_cer = compute_cer(gt_ocr_text, ocr_text)
+                sample_wer = compute_wer(gt_ocr_text, ocr_text)
+                ocr_latencies.append(ocr_ms)
+                cers.append(sample_cer)
+                wers.append(sample_wer)
+            else:
+                ocr_text = gt_ocr_text
 
             used_fallback = False
             pred: Optional[ReceiptSchema] = None
             raw_out = ""
             ms = 0.0
 
-            try:
-                if mode == "schema":
-                    raw_out, ms = query_ollama(client, model, ocr_text, schema)
-                else:
-                    raw_out, ms = query_ollama(client, model, ocr_text, "json")
-
+            if not ocr_text.strip():
+                raw_out = "<EMPTY_OCR>"
+            else:
                 try:
-                    pred = ReceiptSchema.model_validate_json(raw_out)
-                except ValidationError:
-                    if mode == "json_with_fallback":
-                        used_fallback = True
-                        fallback_count += 1
-                        raw_out, ms2 = query_ollama(client, model, ocr_text, schema)
-                        ms += ms2
-                        try:
-                            pred = ReceiptSchema.model_validate_json(raw_out)
-                        except ValidationError:
-                            pred = None
-            except httpx.TimeoutException:
-                raw_out = "<TIMEOUT>"
-                ms = 300_000.0
+                    if mode == "schema":
+                        raw_out, ms = query_ollama(client, model, ocr_text, schema)
+                    else:
+                        raw_out, ms = query_ollama(client, model, ocr_text, "json")
+
+                    try:
+                        pred = ReceiptSchema.model_validate_json(raw_out)
+                    except ValidationError:
+                        if mode == "json_with_fallback":
+                            used_fallback = True
+                            fallback_count += 1
+                            raw_out, ms2 = query_ollama(client, model, ocr_text, schema)
+                            ms += ms2
+                            try:
+                                pred = ReceiptSchema.model_validate_json(raw_out)
+                            except ValidationError:
+                                pred = None
+                except httpx.TimeoutException:
+                    raw_out = "<TIMEOUT>"
+                    ms = 300_000.0
 
             latencies.append(ms)
 
@@ -195,8 +235,17 @@ def run_benchmark(model: str, mode: str, limit: int) -> None:
 
             if gt_parsed["total_price"]:
                 total_eligible += 1
-                if pred_total == gt_parsed["total_price"]:
+                hit = pred_total == gt_parsed["total_price"]
+                if hit:
                     total_hits += 1
+                if sample_cer <= 0.10:
+                    low_err_eligible += 1
+                    if hit:
+                        low_err_hits += 1
+                else:
+                    high_err_eligible += 1
+                    if hit:
+                        high_err_hits += 1
 
             if gt_parsed["subtotal_price"]:
                 subtotal_eligible += 1
@@ -221,11 +270,17 @@ def run_benchmark(model: str, mode: str, limit: int) -> None:
                     "valid": pred is not None,
                     "fallback": used_fallback,
                     "latency_ms": round(ms, 1),
+                    "ocr_ms": round(ocr_ms, 1),
+                    "cer": round(sample_cer, 4),
+                    "wer": round(sample_wer, 4),
                     "gt": gt_parsed,
                     "pred": pred.model_dump() if pred else raw_out,
                 }
             )
-            print(f"[{idx + 1}/{len(ds)}] valid={pred is not None} ms={ms:.0f}")
+            print(
+                f"[{idx + 1}/{len(ds)}] valid={pred is not None} "
+                f"cer={sample_cer:.3f} ocr_ms={ocr_ms:.0f} llm_ms={ms:.0f}"
+            )
 
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
@@ -238,6 +293,7 @@ def run_benchmark(model: str, mode: str, limit: int) -> None:
     summary = {
         "model": model,
         "mode": mode,
+        "input_source": input_source,
         "samples": len(ds),
         "schema_valid_rate": round(valid_count / len(ds), 4),
         "fallback_rate": round(fallback_count / len(ds), 4),
@@ -247,14 +303,26 @@ def run_benchmark(model: str, mode: str, limit: int) -> None:
         "menu_precision": round(precision, 4),
         "menu_recall": round(recall, 4),
         "menu_f1": round(f1, 4),
+        "mean_cer": round(statistics.mean(cers), 4) if cers else None,
+        "mean_wer": round(statistics.mean(wers), 4) if wers else None,
+        "ocr_p50_ms": round(statistics.median(ocr_latencies), 1) if ocr_latencies else 0.0,
         "p50_ms": round(p50, 1),
         "p95_ms": round(p95, 1),
+        "low_ocr_err_total_acc": (
+            round(low_err_hits / low_err_eligible, 4) if low_err_eligible else None
+        ),
+        "high_ocr_err_total_acc": (
+            round(high_err_hits / high_err_eligible, 4) if high_err_eligible else None
+        ),
     }
 
     print("\n=== BENCHMARK SUMMARY ===")
     print(json.dumps(summary, indent=2))
 
-    out_path = Path(__file__).resolve().parent / f"results_{model.replace(':', '_')}_{mode}.json"
+    out_path = (
+        Path(__file__).resolve().parent
+        / f"results_{model.replace(':', '_')}_{mode}_{input_source}_n{len(ds)}.json"
+    )
     out_path.write_text(json.dumps({"summary": summary, "records": records}, indent=2), encoding="utf-8")
     print(f"Saved detailed results to {out_path}")
 
@@ -263,6 +331,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="json-extractor")
     parser.add_argument("--mode", choices=["schema", "json_with_fallback"], default="json_with_fallback")
+    parser.add_argument("--input-source", choices=["gt_ocr", "image"], default="gt_ocr")
     parser.add_argument("--limit", type=int, default=20, help="0 runs all 100 CORD-v2 test receipts")
     args = parser.parse_args()
-    run_benchmark(args.model, args.mode, args.limit)
+    run_benchmark(args.model, args.mode, args.limit, args.input_source)
