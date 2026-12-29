@@ -122,7 +122,11 @@ def query_ollama(client: httpx.Client, model: str, ocr_text: str, fmt: Any) -> T
 
 
 def run_benchmark(
-    model: str, mode: str, limit: int, input_source: str = "gt_ocr"
+    model: str,
+    mode: str,
+    limit: int,
+    input_source: str = "gt_ocr",
+    ocr_preprocess: str = "upscale_sharpen",
 ) -> None:
     ds = load_dataset("naver-clova-ix/cord-v2", split="test")
     if input_source == "image":
@@ -179,7 +183,9 @@ def run_benchmark(
                 row["image"].save(buf, format="PNG")
                 ocr_t0 = time.perf_counter()
                 try:
-                    ocr_text = extract_text_from_image(buf.getvalue())
+                    ocr_text = extract_text_from_image(
+                        buf.getvalue(), preprocess=ocr_preprocess
+                    )
                 except ValueError:
                     ocr_text = ""
                 ocr_ms = (time.perf_counter() - ocr_t0) * 1000.0
@@ -279,7 +285,8 @@ def run_benchmark(
             )
             print(
                 f"[{idx + 1}/{len(ds)}] valid={pred is not None} "
-                f"cer={sample_cer:.3f} ocr_ms={ocr_ms:.0f} llm_ms={ms:.0f}"
+                f"cer={sample_cer:.3f} ocr_ms={ocr_ms:.0f} llm_ms={ms:.0f}",
+                flush=True,
             )
 
     precision = tp / (tp + fp) if (tp + fp) else 0.0
@@ -294,6 +301,7 @@ def run_benchmark(
         "model": model,
         "mode": mode,
         "input_source": input_source,
+        "ocr_preprocess": ocr_preprocess if input_source == "image" else None,
         "samples": len(ds),
         "schema_valid_rate": round(valid_count / len(ds), 4),
         "fallback_rate": round(fallback_count / len(ds), 4),
@@ -319,12 +327,13 @@ def run_benchmark(
     print("\n=== BENCHMARK SUMMARY ===")
     print(json.dumps(summary, indent=2))
 
+    suffix = f"{input_source}_{ocr_preprocess}" if input_source == "image" else input_source
     out_path = (
         Path(__file__).resolve().parent
-        / f"results_{model.replace(':', '_')}_{mode}_{input_source}_n{len(ds)}.json"
+        / f"results_{model.replace(':', '_')}_{mode}_{suffix}_n{len(ds)}.json"
     )
     out_path.write_text(json.dumps({"summary": summary, "records": records}, indent=2), encoding="utf-8")
-    print(f"Saved detailed results to {out_path}")
+    print(f"Saved detailed results to {out_path}", flush=True)
 
 
 if __name__ == "__main__":
@@ -332,6 +341,13 @@ if __name__ == "__main__":
     parser.add_argument("--model", default="json-extractor")
     parser.add_argument("--mode", choices=["schema", "json_with_fallback"], default="json_with_fallback")
     parser.add_argument("--input-source", choices=["gt_ocr", "image"], default="gt_ocr")
+    parser.add_argument(
+        "--ocr-preprocess",
+        choices=["raw", "upscale", "upscale_sharpen"],
+        default="upscale_sharpen",
+    )
     parser.add_argument("--limit", type=int, default=20, help="0 runs all 100 CORD-v2 test receipts")
     args = parser.parse_args()
-    run_benchmark(args.model, args.mode, args.limit, args.input_source)
+    run_benchmark(
+        args.model, args.mode, args.limit, args.input_source, args.ocr_preprocess
+    )

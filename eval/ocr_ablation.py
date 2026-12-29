@@ -16,23 +16,7 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from eval.benchmark import build_ocr_text  # noqa: E402
 from eval.metrics import compute_cer, compute_wer  # noqa: E402
-from ocr import _sort_boxes_reading_order, get_ocr_engine  # noqa: E402
-
-
-def prep_raw(img: np.ndarray) -> np.ndarray:
-    """Return EXIF-normalized RGB image unchanged."""
-    return img
-
-
-def prep_upscale(img: np.ndarray, min_side_threshold: int = 1000, max_side: int = 3000) -> np.ndarray:
-    """Upscale small receipt images 2x using bicubic interpolation (capped at max_side)."""
-    h, w = img.shape[:2]
-    if min(h, w) >= min_side_threshold:
-        return img
-    scale = min(2.0, max_side / max(h, w))
-    if scale <= 1.0:
-        return img
-    return cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+from ocr import _sort_boxes_reading_order, get_ocr_engine, preprocess_image  # noqa: E402
 
 
 def prep_clahe(img: np.ndarray) -> np.ndarray:
@@ -43,18 +27,11 @@ def prep_clahe(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(enhanced, cv2.COLOR_GRAY2RGB)
 
 
-def prep_upscale_sharpen(img: np.ndarray) -> np.ndarray:
-    """Upscale small receipts and apply subtle unsharp masking."""
-    up = prep_upscale(img)
-    blurred = cv2.GaussianBlur(up, (0, 0), sigmaX=1.2)
-    return cv2.addWeighted(up, 1.5, blurred, -0.5, 0)
-
-
 PREPROCESSORS: Dict[str, Callable[[np.ndarray], np.ndarray]] = {
-    "raw": prep_raw,
-    "upscale": prep_upscale,
+    "raw": lambda img: preprocess_image(img, mode="raw"),
+    "upscale": lambda img: preprocess_image(img, mode="upscale"),
     "clahe": prep_clahe,
-    "upscale_sharpen": prep_upscale_sharpen,
+    "upscale_sharpen": lambda img: preprocess_image(img, mode="upscale_sharpen"),
 }
 
 

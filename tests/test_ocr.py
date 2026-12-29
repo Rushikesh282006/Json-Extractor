@@ -2,6 +2,7 @@ import io
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 
@@ -58,7 +59,23 @@ def test_applies_exif_transpose_and_rgb_mode(monkeypatch: pytest.MonkeyPatch):
         return [[[[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], "Total 5.00", "0.99"]], [0.1]
 
     monkeypatch.setattr(ocr, "get_ocr_engine", lambda: fake_engine)
-    text = ocr.extract_text_from_image(buf.getvalue())
+    text = ocr.extract_text_from_image(buf.getvalue(), preprocess="raw")
 
     assert text == "Total 5.00"
     assert captured["shape"] == (20, 10, 3)
+
+
+def test_preprocess_image_modes_and_bounds():
+    small = np.zeros((100, 80, 3), dtype=np.uint8)
+    assert ocr.preprocess_image(small, mode="raw").shape == (100, 80, 3)
+    assert ocr.preprocess_image(small, mode="upscale").shape == (200, 160, 3)
+    assert ocr.preprocess_image(small, mode="upscale_sharpen").shape == (200, 160, 3)
+
+    large = np.zeros((1200, 1100, 3), dtype=np.uint8)
+    assert ocr.preprocess_image(large, mode="upscale").shape == (1200, 1100, 3)
+
+
+def test_preprocess_image_rejects_unknown_mode():
+    img = np.zeros((20, 20, 3), dtype=np.uint8)
+    with pytest.raises(ValueError, match="Unsupported OCR preprocessing mode"):
+        ocr.preprocess_image(img, mode="invalid_mode")

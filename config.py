@@ -51,6 +51,9 @@ class Settings(BaseModel):
     ollama_num_predict: int = Field(default=512, gt=0)
     max_image_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     max_image_pixels: int = Field(default=25_000_000, gt=0)
+    ocr_preprocess: Literal["raw", "upscale", "upscale_sharpen"] = Field(
+        default="upscale_sharpen"
+    )
     log_level: str = Field(default="INFO")
     log_format: Literal["json", "text"] = Field(default="json")
 
@@ -60,6 +63,9 @@ class Settings(BaseModel):
         log_fmt = os.getenv("LOG_FORMAT", "json").strip().lower()
         if log_fmt not in {"json", "text"}:
             log_fmt = "json"
+        ocr_prep = os.getenv("OCR_PREPROCESS", "upscale_sharpen").strip().lower()
+        if ocr_prep not in {"raw", "upscale", "upscale_sharpen"}:
+            ocr_prep = "upscale_sharpen"
         return cls(
             ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
             ollama_model=os.getenv("OLLAMA_MODEL", "json-extractor"),
@@ -72,6 +78,7 @@ class Settings(BaseModel):
             ollama_num_predict=int(os.getenv("OLLAMA_NUM_PREDICT", "512")),
             max_image_bytes=int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024))),
             max_image_pixels=int(os.getenv("MAX_IMAGE_PIXELS", "25000000")),
+            ocr_preprocess=ocr_prep,
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
             log_format=log_fmt,
         )

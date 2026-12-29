@@ -116,7 +116,12 @@ async def extract_receipt_image(file: UploadFile = File(...)):
     image_bytes = await read_bounded_upload(file,MAX_IMAGE_BYTES)
 
     try:
-        ocr_text = await run_in_threadpool(extract_text_from_image, image_bytes, max_pixels= settings.max_image_pixels)
+        ocr_text = await run_in_threadpool(
+            extract_text_from_image,
+            image_bytes,
+            max_pixels=settings.max_image_pixels,
+            preprocess=settings.ocr_preprocess,
+        )
     except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

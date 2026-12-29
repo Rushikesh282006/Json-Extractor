@@ -2,7 +2,9 @@ import io
 from functools import lru_cache
 from statistics import median
 from typing import List, Tuple
-import numpy as np 
+
+import cv2
+import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 from rapidocr_onnxruntime import RapidOCR
 
@@ -58,14 +60,47 @@ def _sort_boxes_reading_order(detections: list) -> str:
     return "\n".join(lines)
 
 
-def extract_text_from_image(image_bytes: bytes,max_pixels: int=25_000_000) -> str:
+def preprocess_image(
+    rgb_array: np.ndarray,
+    mode: str = "upscale_sharpen",
+    min_side_threshold: int = 1000,
+    max_side: int = 3000,
+) -> np.ndarray:
+    """Apply configurable preprocessing before RapidOCR inference."""
+    if mode == "raw":
+        return rgb_array
+
+    if mode not in {"upscale", "upscale_sharpen"}:
+        raise ValueError(f"Unsupported OCR preprocessing mode: {mode}")
+
+    h, w = rgb_array.shape[:2]
+    processed = rgb_array
+    if min(h, w) < min_side_threshold:
+        scale = min(2.0, max_side / max(h, w))
+        if scale > 1.0:
+            processed = cv2.resize(
+                rgb_array, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC
+            )
+
+    if mode == "upscale":
+        return processed
+
+    blurred = cv2.GaussianBlur(processed, (0, 0), sigmaX=1.2)
+    return cv2.addWeighted(processed, 1.5, blurred, -0.5, 0)
+
+
+def extract_text_from_image(
+    image_bytes: bytes,
+    max_pixels: int = 25_000_000,
+    preprocess: str = "upscale_sharpen",
+) -> str:
     """Validate image bytes and return OCR text in reading order."""
     if not image_bytes:
         raise ValueError("Uploaded file is empty.")
 
     try:
         with Image.open(io.BytesIO(image_bytes)) as img:
-            if img.format not in {"PNG", "JPEG", "WEBP", "BMP", "TIFF"}: 
+            if img.format not in {"PNG", "JPEG", "WEBP", "BMP", "TIFF"}:
                 raise ValueError(f"Unsupported image format: {img.format}")
 
             if img.width * img.height > max_pixels:
@@ -77,6 +112,7 @@ def extract_text_from_image(image_bytes: bytes,max_pixels: int=25_000_000) -> st
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
         raise ValueError("Uploaded file is not a valid image.") from err
 
+    rgb_array = preprocess_image(rgb_array, mode=preprocess)
     engine = get_ocr_engine()
     detections, _ = engine(rgb_array)
     return _sort_boxes_reading_order(detections or [])
