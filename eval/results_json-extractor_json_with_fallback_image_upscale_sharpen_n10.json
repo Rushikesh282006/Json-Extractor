@@ -1,0 +1,479 @@
+{
+  "summary": {
+    "model": "json-extractor",
+    "mode": "json_with_fallback",
+    "input_source": "image",
+    "ocr_preprocess": "upscale_sharpen",
+    "samples": 10,
+    "schema_valid_rate": 1.0,
+    "fallback_rate": 0.4,
+    "total_price_acc": 0.7778,
+    "subtotal_acc": 0.375,
+    "tax_acc": 0.25,
+    "menu_precision": 0.2609,
+    "menu_recall": 0.3,
+    "menu_f1": 0.2791,
+    "mean_cer": 0.1067,
+    "mean_wer": 0.3658,
+    "ocr_p50_ms": 21261.6,
+    "p50_ms": 55363.7,
+    "p95_ms": 78371.3,
+    "low_ocr_err_total_acc": 1.0,
+    "high_ocr_err_total_acc": 0.5
+  },
+  "records": [
+    {
+      "idx": 0,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 55259.5,
+      "ocr_ms": 51895.3,
+      "cer": 0.2574,
+      "wer": 0.4583,
+      "gt": {
+        "menu_pairs": [
+          [
+            "-ticket cp",
+            "60.000"
+          ]
+        ],
+        "subtotal_price": "60.000",
+        "tax_price": "5.455",
+        "total_price": "60.000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "901016 -TICKET CP",
+            "cnt": null,
+            "price": "60.000"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "60.000"
+        }
+      }
+    },
+    {
+      "idx": 1,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 39150.2,
+      "ocr_ms": 26014.5,
+      "cer": 0.0,
+      "wer": 0.0,
+      "gt": {
+        "menu_pairs": [
+          [
+            "j.stb promo",
+            "17500"
+          ],
+          [
+            "y.b.bat",
+            "46000"
+          ],
+          [
+            "y.baso prom",
+            "27500"
+          ]
+        ],
+        "subtotal_price": "",
+        "tax_price": "",
+        "total_price": "91000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "J.STB PROMO",
+            "cnt": null,
+            "price": "17500"
+          },
+          {
+            "nm": "Y.BAT",
+            "cnt": null,
+            "price": "46000"
+          },
+          {
+            "nm": "Y.BASO PROM",
+            "cnt": null,
+            "price": "27500"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "91000"
+        }
+      }
+    },
+    {
+      "idx": 2,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 49735.1,
+      "ocr_ms": 40018.3,
+      "cer": 0.2891,
+      "wer": 0.7778,
+      "gt": {
+        "menu_pairs": [
+          [
+            "jasmine mt ( l )",
+            "24,000"
+          ],
+          [
+            "coconut jelly ( l )",
+            "4,000"
+          ]
+        ],
+        "subtotal_price": "28,000",
+        "tax_price": "",
+        "total_price": "28,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "IOSMINE MT(L)",
+            "cnt": null,
+            "price": "24.000"
+          },
+          {
+            "nm": "BUCONUT JELLY (L)",
+            "cnt": null,
+            "price": "4,000"
+          },
+          {
+            "nm": "SUB TOIA",
+            "cnt": null,
+            "price": "28.000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": null,
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "28.000"
+        }
+      }
+    },
+    {
+      "idx": 3,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 28938.9,
+      "ocr_ms": 15707.8,
+      "cer": 0.0,
+      "wer": 0.0,
+      "gt": {
+        "menu_pairs": [
+          [
+            "donat gula",
+            "11,000"
+          ]
+        ],
+        "subtotal_price": "11,000",
+        "tax_price": "",
+        "total_price": "11,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "DONAT GULA",
+            "cnt": "1X",
+            "price": "@11000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "11,000",
+          "tax_price": null
+        },
+        "total": {
+          "total_price": "11,000"
+        }
+      }
+    },
+    {
+      "idx": 4,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 60199.3,
+      "ocr_ms": 21240.3,
+      "cer": 0.2041,
+      "wer": 0.6522,
+      "gt": {
+        "menu_pairs": [
+          [
+            "ice blackcoffe",
+            "82,000"
+          ],
+          [
+            "avocado coffee",
+            "61,000"
+          ],
+          [
+            "chiken katsu ff",
+            "51,000"
+          ]
+        ],
+        "subtotal_price": "194,000",
+        "tax_price": "",
+        "total_price": "174,600"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "alo",
+            "cnt": "1209",
+            "price": "32,000"
+          },
+          {
+            "nm": "ICE BLACKCDFFE",
+            "cnt": "1",
+            "price": "61,000"
+          },
+          {
+            "nm": "AVUCATO COFFEE",
+            "cnt": "1",
+            "price": "51,.000"
+          },
+          {
+            "nm": "CHINEN KATSU FF",
+            "cnt": "1",
+            "price": "174-600"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "194,000"
+        }
+      }
+    },
+    {
+      "idx": 5,
+      "valid": true,
+      "fallback": false,
+      "latency_ms": 31298.7,
+      "ocr_ms": 42755.4,
+      "cer": 0.022,
+      "wer": 0.25,
+      "gt": {
+        "menu_pairs": [
+          [
+            "trad ky toast carte",
+            "28.182"
+          ]
+        ],
+        "subtotal_price": "28.182",
+        "tax_price": "2.818",
+        "total_price": "31.000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "TRAD KY TOAST CARTE",
+            "cnt": "1.00",
+            "price": "28.182"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "28.182",
+          "tax_price": "2.818"
+        },
+        "total": {
+          "total_price": "31.000"
+        }
+      }
+    },
+    {
+      "idx": 6,
+      "valid": true,
+      "fallback": true,
+      "latency_ms": 78371.3,
+      "ocr_ms": 20203.2,
+      "cer": 0.028,
+      "wer": 0.15,
+      "gt": {
+        "menu_pairs": [
+          [
+            "egg tart",
+            "13,000"
+          ],
+          [
+            "choco cus ard pastry",
+            "24,000"
+          ],
+          [
+            "redbean bread",
+            "9,000"
+          ]
+        ],
+        "subtotal_price": "",
+        "tax_price": "",
+        "total_price": "46,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "EGG TART",
+            "cnt": null,
+            "price": "13,000"
+          },
+          {
+            "nm": "CHOCO CUS ARD PASTRY",
+            "cnt": null,
+            "price": "24,000"
+          },
+          {
+            "nm": "REDBEANBREAD",
+            "cnt": null,
+            "price": "9,000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "50,000",
+          "tax_price": "0"
+        },
+        "total": {
+          "total_price": "46,000"
+        }
+      }
+    },
+    {
+      "idx": 7,
+      "valid": true,
+      "fallback": true,
+      "latency_ms": 55467.9,
+      "ocr_ms": 20192.5,
+      "cer": 0.0693,
+      "wer": 0.3529,
+      "gt": {
+        "menu_pairs": [
+          [
+            "kupon 15",
+            "100,000"
+          ],
+          [
+            "add chicken box",
+            "909"
+          ]
+        ],
+        "subtotal_price": "100,909",
+        "tax_price": "10,091",
+        "total_price": "111,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "Kupon 15",
+            "cnt": null,
+            "price": "100,000"
+          },
+          {
+            "nm": "HDD CHICKEN BOX 09",
+            "cnt": null,
+            "price": "0"
+          }
+        ],
+        "sub_total": null,
+        "total": {
+          "total_price": "111,000"
+        }
+      }
+    },
+    {
+      "idx": 8,
+      "valid": true,
+      "fallback": true,
+      "latency_ms": 124364.3,
+      "ocr_ms": 21282.9,
+      "cer": 0.1748,
+      "wer": 0.75,
+      "gt": {
+        "menu_pairs": [
+          [
+            "[reg] black sakura",
+            "45,455"
+          ],
+          [
+            "cookie doh sauces",
+            "0"
+          ],
+          [
+            "nata de coco",
+            "0"
+          ]
+        ],
+        "subtotal_price": "45,455",
+        "tax_price": "4,545",
+        "total_price": "50,000"
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "[REG]BLACKSAKURA",
+            "cnt": null,
+            "price": "45.455"
+          },
+          {
+            "nm": "COOKIEDOHSAUCES",
+            "cnt": null,
+            "price": "1"
+          },
+          {
+            "nm": "NATA DECOCO",
+            "cnt": null,
+            "price": "1"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "45.455",
+          "tax_price": "4.545"
+        },
+        "total": {
+          "total_price": "50,000"
+        }
+      }
+    },
+    {
+      "idx": 9,
+      "valid": true,
+      "fallback": true,
+      "latency_ms": 65415.4,
+      "ocr_ms": 12228.2,
+      "cer": 0.0227,
+      "wer": 0.2667,
+      "gt": {
+        "menu_pairs": [
+          [
+            "bumbu kaldu ayam 1",
+            "36000"
+          ]
+        ],
+        "subtotal_price": "36000",
+        "tax_price": "",
+        "total_price": ""
+      },
+      "pred": {
+        "menu": [
+          {
+            "nm": "Bumbu KalduAyam",
+            "cnt": null,
+            "price": "36000"
+          },
+          {
+            "nm": "Sub Total",
+            "cnt": null,
+            "price": "36000"
+          }
+        ],
+        "sub_total": {
+          "subtotal_price": "36000",
+          "tax_price": "0%"
+        },
+        "total": {
+          "total_price": "50000"
+        }
+      }
+    }
+  ]
+}
