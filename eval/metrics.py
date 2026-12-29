@@ -20,7 +20,8 @@ def levenshtein_distance(seq_a: Sequence[Any], seq_b: Sequence[Any]) -> int:
     if b_len == 0:
         return a_len
     if a_len < b_len: 
-        seq_a, seq_b = seq_b, seq_a; a_len, b_len = b_len, a_len
+        seq_a, seq_b = seq_b, seq_a
+        a_len, b_len = b_len, a_len
 
     # Initialize DP table (size (a_len+1) x (b_len+1))
     prev_row = list(range(b_len + 1))

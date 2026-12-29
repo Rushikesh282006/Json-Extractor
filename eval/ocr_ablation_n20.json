@@ -1,0 +1,26 @@
+{
+  "raw": {
+    "samples": 20,
+    "mean_cer": 0.1732,
+    "mean_wer": 0.4634,
+    "p50_ms": 5854.2
+  },
+  "upscale": {
+    "samples": 20,
+    "mean_cer": 0.165,
+    "mean_wer": 0.4279,
+    "p50_ms": 11426.3
+  },
+  "clahe": {
+    "samples": 20,
+    "mean_cer": 0.1845,
+    "mean_wer": 0.4831,
+    "p50_ms": 6170.6
+  },
+  "upscale_sharpen": {
+    "samples": 20,
+    "mean_cer": 0.1607,
+    "mean_wer": 0.4519,
+    "p50_ms": 6420.9
+  }
+}
