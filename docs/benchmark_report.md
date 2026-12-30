@@ -34,3 +34,25 @@ Profiling a live request and image sizes in `CORD-v2` `[0..4]` revealed why the 
 1. **CPU Token Generation Rate:** `~3.22` generated tokens/sec (`eval_duration = 12.1s` for 39 tokens; `prompt_eval_duration = 2.3s` for 51 tokens), so full 120–250 token receipts take ~35–60s per LLM call.
 2. **40% Fallback Amplification:** In `image` mode, noisy OCR triggered `ValidationError` → schema fallback on `4/10` receipts, doubling LLM calls on those samples.
 3. **4x Pixel Inflation in `upscale_sharpen`:** `min_side_threshold=1000` upscaled already-sharp `864×1296` (~1.1 MP) and `960×1280` (~1.2 MP) images to `1728×2592` (~4.5 MP) and `1920×2560` (~4.9 MP), raising `ocr_p50_ms` from `4.5s` (`raw`) to `21.3s`. Lowering `min_side_threshold` (so only truly low-res `<700px` receipts upscale) is targeted for Phase 3.
+
+## 5. Phase 3 Optimization Results (`eval/cpu_profile_results.json`)
+Measured on the same 12-logical-core CPU machine using `eval/cpu_profile.py`:
+
+### OCR Upscale Bound Tuning (`min_side_threshold` / `max_side`)
+| Config | Mean Megapixels | `p50` OCR Latency |
+|---|---:|---:|
+| `raw` | 0.97 MP | 11.12s |
+| `old_1000_3000` | 3.89 MP | 16.59s |
+| **`tuned_650_1600`** | **1.14 MP** | **8.98s** |
+
+Lowering `min_side_threshold` to `650` and `max_side` to `1600` eliminated the 4x pixel bloat (**3.4x fewer megapixels**, **~1.85x faster** than `old_1000_3000`).
+
+### Ollama CPU Thread & Context Sweep (`prompt_toks=82`, `gen_toks=92`, `Q4_K_M`)
+| Config | `load_ms` | `prompt_eval_ms` | `eval_ms` | `wall_ms` | Decode `tok/s` |
+|---|---:|---:|---:|---:|---:|
+| `ctx2048_auto` | 15.89s | 5.01s | 23.16s | 46.38s | 3.97 |
+| `ctx1024_auto` | 10.17s | 3.05s | 22.97s | 36.22s | 4.01 |
+| `ctx1024_t6` | 8.81s | 3.86s | 22.02s | 34.77s | 4.18 |
+| **`ctx1024_t8`** | **8.82s** | **3.37s** | **20.00s** | **32.24s** | **4.60** |
+
+`OLLAMA_NUM_THREADS` is now configurable via environment variable and `tokens_per_sec` is surfaced directly in API telemetry (`meta.tokens_per_sec`).
