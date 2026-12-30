@@ -6,3 +6,5 @@ python-multipart>=0.0.9
 rapidocr-onnxruntime>=1.2.3
 pillow>=10.0.0
 numpy>=1.26.0
+sqlalchemy>=2.0.0
+psycopg[binary]>=3.2.0

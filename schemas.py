@@ -75,6 +75,7 @@ class ExtractionMeta(BaseModel):
 class ExtractionResponse(BaseModel):
     """Standard API response for receipt extraction."""
 
+    id: Optional[str] = None
     status: str
     data: ReceiptSchema
     warnings: List[str] = Field(default_factory=list)
@@ -94,3 +95,76 @@ class HealthResponse(BaseModel):
     ollama_url: str
     model: str
     model_available: bool
+
+
+class ExtractionSummary(BaseModel):
+    """Compact summary row for paginated extraction history."""
+
+    id: str
+    source: str
+    total_price: str
+    item_count: int
+    warning_count: int
+    is_corrected: bool
+    model: str
+    latency_ms: float
+    fallback_used: bool
+    created_at: str
+
+
+class ExtractionListResponse(BaseModel):
+    """Paginated list of stored extraction records."""
+
+    items: List[ExtractionSummary]
+    total: int
+    limit: int
+    offset: int
+
+
+class ExtractionDetailResponse(BaseModel):
+    """Full stored extraction record including optional human correction."""
+
+    id: str
+    request_id: Optional[str] = None
+    source: str
+    ocr_text: str
+    data: ReceiptSchema
+    corrected_data: Optional[ReceiptSchema] = None
+    is_corrected: bool
+    warnings: List[str] = Field(default_factory=list)
+    meta: ExtractionMeta
+    created_at: str
+    updated_at: str
+
+
+class ExtractionCorrectionRequest(BaseModel):
+    """Payload for saving human-reviewed receipt corrections."""
+
+    data: ReceiptSchema
+
+
+class BatchExtractionRequest(BaseModel):
+    """Request payload for batch OCR text extraction."""
+
+    items: List[str] = Field(..., min_length=1)
+
+
+class BatchItemResult(BaseModel):
+    """Per-item outcome inside a batch extraction response."""
+
+    index: int
+    status: str
+    id: Optional[str] = None
+    data: Optional[ReceiptSchema] = None
+    warnings: List[str] = Field(default_factory=list)
+    meta: Optional[ExtractionMeta] = None
+    error: Optional[str] = None
+
+
+class BatchExtractionResponse(BaseModel):
+    """Aggregated response for a batch extraction request."""
+
+    total: int
+    succeeded: int
+    failed: int
+    results: List[BatchItemResult]

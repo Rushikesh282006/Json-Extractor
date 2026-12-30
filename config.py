@@ -55,6 +55,8 @@ class Settings(BaseModel):
     ocr_preprocess: Literal["raw", "upscale", "upscale_sharpen"] = Field(
         default="upscale_sharpen"
     )
+    database_url: str = Field(default="sqlite:///./extractions.db")
+    max_batch_size: int = Field(default=20, gt=0)
     log_level: str = Field(default="INFO")
     log_format: Literal["json", "text"] = Field(default="json")
 
@@ -83,6 +85,8 @@ class Settings(BaseModel):
             max_image_bytes=int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024))),
             max_image_pixels=int(os.getenv("MAX_IMAGE_PIXELS", "25000000")),
             ocr_preprocess=ocr_prep,
+            database_url=os.getenv("DATABASE_URL", "sqlite:///./extractions.db").strip(),
+            max_batch_size=int(os.getenv("MAX_BATCH_SIZE", "20")),
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
             log_format=log_fmt,
         )
