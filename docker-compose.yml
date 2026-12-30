@@ -1,4 +1,20 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=extractions
+      - POSTGRES_USER=extractor
+      - POSTGRES_PASSWORD=extractor
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U extractor -d extractions"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   ollama:
     image: ollama/ollama:latest
     ports:
@@ -15,8 +31,15 @@ services:
     environment:
       - OLLAMA_URL=http://ollama:11434
       - OLLAMA_MODEL=json-extractor
+      - OCR_PREPROCESS=upscale_sharpen
+      - DATABASE_URL=postgresql+psycopg://extractor:extractor@postgres:5432/extractions
+      - OLLAMA_NUM_THREADS=${OLLAMA_NUM_THREADS:-}
     depends_on:
-      - ollama
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
 
 volumes:
+  pg_data:
   ollama_data:
