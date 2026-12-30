@@ -63,8 +63,8 @@ def _sort_boxes_reading_order(detections: list) -> str:
 def preprocess_image(
     rgb_array: np.ndarray,
     mode: str = "upscale_sharpen",
-    min_side_threshold: int = 1000,
-    max_side: int = 3000,
+    min_side_threshold: int = 650,
+    max_side: int = 1600,
 ) -> np.ndarray:
     """Apply configurable preprocessing before RapidOCR inference."""
     if mode == "raw":

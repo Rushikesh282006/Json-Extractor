@@ -69,6 +69,7 @@ class ExtractionMeta(BaseModel):
     fallback_used: bool
     prompt_tokens: Optional[int] = None
     completion_tokens: Optional[int] = None
+    tokens_per_sec: Optional[float] = None
 
 
 class ExtractionResponse(BaseModel):

@@ -1,0 +1,59 @@
+{
+  "cpu_logical_cores": 12,
+  "ocr": {
+    "raw": {
+      "p50_ms": 11116.9,
+      "mean_megapixels": 0.97
+    },
+    "old_1000_3000": {
+      "p50_ms": 16587.2,
+      "mean_megapixels": 3.89
+    },
+    "tuned_650_1600": {
+      "p50_ms": 8979.4,
+      "mean_megapixels": 1.14
+    }
+  },
+  "ollama": [
+    {
+      "config": "ctx2048_auto",
+      "load_ms": 15886.3,
+      "prompt_eval_ms": 5011.2,
+      "eval_ms": 23155.2,
+      "wall_ms": 46382.6,
+      "prompt_toks": 82,
+      "gen_toks": 92,
+      "tok_per_sec": 3.97
+    },
+    {
+      "config": "ctx1024_auto",
+      "load_ms": 10165.1,
+      "prompt_eval_ms": 3046.9,
+      "eval_ms": 22965.3,
+      "wall_ms": 36224.1,
+      "prompt_toks": 82,
+      "gen_toks": 92,
+      "tok_per_sec": 4.01
+    },
+    {
+      "config": "ctx1024_t6",
+      "load_ms": 8813.9,
+      "prompt_eval_ms": 3859.2,
+      "eval_ms": 22021.2,
+      "wall_ms": 34768.8,
+      "prompt_toks": 82,
+      "gen_toks": 92,
+      "tok_per_sec": 4.18
+    },
+    {
+      "config": "ctx1024_t8",
+      "load_ms": 8822.4,
+      "prompt_eval_ms": 3367.5,
+      "eval_ms": 20001.3,
+      "wall_ms": 32235.9,
+      "prompt_toks": 82,
+      "gen_toks": 92,
+      "tok_per_sec": 4.6
+    }
+  ]
+}

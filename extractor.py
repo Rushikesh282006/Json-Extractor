@@ -13,7 +13,20 @@ from config import Settings
 from reconciliation import reconcile_receipt
 from schemas import ExtractionMeta, ExtractionResponse, HealthResponse, ReceiptSchema
 
-async def call_ollama(client: httpx.AsyncClient, settings: Settings, raw_ocr_text: str, response_format: Any) -> Tuple[str, Optional[int], Optional[int]]:
+async def call_ollama(
+    client: httpx.AsyncClient,
+    settings: Settings,
+    raw_ocr_text: str,
+    response_format: Any,
+) -> Tuple[str, Optional[int], Optional[int], Optional[float]]:
+    options: Dict[str, Any] = {
+        "temperature": 0.0,
+        "num_ctx": settings.ollama_num_ctx,
+        "num_predict": settings.ollama_num_predict,
+    }
+    if settings.ollama_num_threads is not None:
+        options["num_thread"] = settings.ollama_num_threads
+
     request_body: Dict[str, Any] = {
         "model": settings.ollama_model,
         "messages": [
@@ -29,11 +42,7 @@ async def call_ollama(client: httpx.AsyncClient, settings: Settings, raw_ocr_tex
         "format": response_format,
         "stream": False,
         "keep_alive": settings.ollama_keep_alive,
-        "options": {
-            "temperature": 0.0,
-            "num_ctx": settings.ollama_num_ctx,
-            "num_predict": settings.ollama_num_predict,
-        },
+        "options": options,
     }
 
     try:
@@ -41,7 +50,13 @@ async def call_ollama(client: httpx.AsyncClient, settings: Settings, raw_ocr_tex
         response.raise_for_status()
         result = response.json()
         content = result["message"]["content"].strip()
-        return content, result.get("prompt_eval_count"), result.get("eval_count")
+        prompt_toks = result.get("prompt_eval_count")
+        comp_toks = result.get("eval_count")
+        eval_duration_ns = result.get("eval_duration")
+        tokens_per_sec: Optional[float] = None
+        if comp_toks and eval_duration_ns and eval_duration_ns > 0:
+            tokens_per_sec = round(comp_toks / (eval_duration_ns / 1e9), 2)
+        return content, prompt_toks, comp_toks, tokens_per_sec
     except httpx.ConnectError as err:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -61,14 +76,18 @@ async def call_ollama(client: httpx.AsyncClient, settings: Settings, raw_ocr_tex
 async def run_extraction(client: httpx.AsyncClient, settings: Settings, logger: logging.Logger, raw_ocr_text: str) -> ExtractionResponse:
     t0 = time.perf_counter()
     fallback_used = False
-    raw_content, prompt_toks, comp_toks = await call_ollama(client,settings,raw_ocr_text,response_format='json')
+    raw_content, prompt_toks, comp_toks, tok_per_sec = await call_ollama(
+        client, settings, raw_ocr_text, response_format="json"
+    )
 
     try:
         validated_data = ReceiptSchema.model_validate_json(raw_content)
     except ValidationError:
         fallback_used = True
         schema = ReceiptSchema.model_json_schema()
-        raw_content, prompt_toks, comp_toks = await call_ollama(client,settings,raw_ocr_text,response_format=schema)
+        raw_content, prompt_toks, comp_toks, tok_per_sec = await call_ollama(
+            client, settings, raw_ocr_text, response_format=schema
+        )
         try:
             validated_data = ReceiptSchema.model_validate_json(raw_content)
         except ValidationError as err:
@@ -88,6 +107,7 @@ async def run_extraction(client: httpx.AsyncClient, settings: Settings, logger: 
             "warnings_count": len(warnings),
             "prompt_tokens": prompt_toks,
             "completion_tokens": comp_toks,
+            "tokens_per_sec": tok_per_sec,
         },
     )
 
@@ -101,6 +121,7 @@ async def run_extraction(client: httpx.AsyncClient, settings: Settings, logger: 
             fallback_used=fallback_used,
             prompt_tokens=prompt_toks,
             completion_tokens=comp_toks,
+            tokens_per_sec=tok_per_sec,
         ),
     )
 

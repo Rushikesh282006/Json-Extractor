@@ -3,7 +3,7 @@ import logging
 import os
 from contextvars import ContextVar
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -49,6 +49,7 @@ class Settings(BaseModel):
     ollama_keep_alive: str = Field(default="15m")
     ollama_num_ctx: int = Field(default=2048, gt=0)
     ollama_num_predict: int = Field(default=512, gt=0)
+    ollama_num_threads: Optional[int] = Field(default=None, gt=0)
     max_image_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     max_image_pixels: int = Field(default=25_000_000, gt=0)
     ocr_preprocess: Literal["raw", "upscale", "upscale_sharpen"] = Field(
@@ -66,6 +67,8 @@ class Settings(BaseModel):
         ocr_prep = os.getenv("OCR_PREPROCESS", "upscale_sharpen").strip().lower()
         if ocr_prep not in {"raw", "upscale", "upscale_sharpen"}:
             ocr_prep = "upscale_sharpen"
+        raw_threads = os.getenv("OLLAMA_NUM_THREADS", "").strip()
+        num_threads = int(raw_threads) if raw_threads else None
         return cls(
             ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
             ollama_model=os.getenv("OLLAMA_MODEL", "json-extractor"),
@@ -76,6 +79,7 @@ class Settings(BaseModel):
             ollama_keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "15m"),
             ollama_num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "2048")),
             ollama_num_predict=int(os.getenv("OLLAMA_NUM_PREDICT", "512")),
+            ollama_num_threads=num_threads,
             max_image_bytes=int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024))),
             max_image_pixels=int(os.getenv("MAX_IMAGE_PIXELS", "25000000")),
             ocr_preprocess=ocr_prep,

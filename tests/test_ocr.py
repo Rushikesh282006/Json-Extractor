@@ -71,8 +71,10 @@ def test_preprocess_image_modes_and_bounds():
     assert ocr.preprocess_image(small, mode="upscale").shape == (200, 160, 3)
     assert ocr.preprocess_image(small, mode="upscale_sharpen").shape == (200, 160, 3)
 
-    large = np.zeros((1200, 1100, 3), dtype=np.uint8)
-    assert ocr.preprocess_image(large, mode="upscale").shape == (1200, 1100, 3)
+    # Already-sharp 1+ MP receipt (min side >= 650) should not upscale 4x
+    medium = np.zeros((1296, 864, 3), dtype=np.uint8)
+    assert ocr.preprocess_image(medium, mode="upscale").shape == (1296, 864, 3)
+    assert ocr.preprocess_image(medium, mode="upscale_sharpen").shape == (1296, 864, 3)
 
 
 def test_preprocess_image_rejects_unknown_mode():
