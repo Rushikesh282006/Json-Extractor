@@ -18,6 +18,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 from eval.metrics import compute_cer, compute_wer  # noqa: E402
 from ocr import extract_text_from_image  # noqa: E402
+from reconciliation import parse_amount  # noqa: E402
 from schemas import ReceiptSchema  # noqa: E402
 
 
@@ -35,9 +36,12 @@ def norm_text(value: Optional[str]) -> str:
 
 
 def norm_price(value: Optional[str]) -> str:
-    """Normalize price strings (strip spaces/currency symbols, keep digits & punctuation)."""
+    """Normalize price strings using Decimal parsing so '28.000' matches '28,000'."""
     if not value:
         return ""
+    parsed = parse_amount(str(value))
+    if parsed is not None:
+        return format(parsed.normalize(), "f")
     cleaned = re.sub(r"[^\d.,]", "", str(value))
     return cleaned.strip()
 

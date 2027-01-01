@@ -2,11 +2,11 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      - POSTGRES_DB=extractions
-      - POSTGRES_USER=extractor
-      - POSTGRES_PASSWORD=extractor
+      - POSTGRES_DB=${POSTGRES_DB:-extractions}
+      - POSTGRES_USER=${POSTGRES_USER:-extractor}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-extractor}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       - OLLAMA_URL=http://ollama:11434
       - OLLAMA_MODEL=json-extractor
       - OCR_PREPROCESS=upscale_sharpen
-      - DATABASE_URL=postgresql+psycopg://extractor:extractor@postgres:5432/extractions
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-extractor}:${POSTGRES_PASSWORD:-extractor}@postgres:5432/${POSTGRES_DB:-extractions}
       - OLLAMA_NUM_THREADS=${OLLAMA_NUM_THREADS:-}
     depends_on:
       postgres:

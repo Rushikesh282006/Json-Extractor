@@ -9,7 +9,7 @@ import httpx
 from fastapi import HTTPException, status
 from pydantic import ValidationError
 
-from config import Settings 
+from config import Settings, request_id_ctx
 from reconciliation import reconcile_receipt
 from schemas import ExtractionMeta, ExtractionResponse, HealthResponse, ReceiptSchema
 
@@ -85,15 +85,27 @@ async def run_extraction(client: httpx.AsyncClient, settings: Settings, logger: 
     except ValidationError:
         fallback_used = True
         schema = ReceiptSchema.model_json_schema()
-        raw_content, prompt_toks, comp_toks, tok_per_sec = await call_ollama(
+        raw_content, fb_prompt_toks, fb_comp_toks, tok_per_sec = await call_ollama(
             client, settings, raw_ocr_text, response_format=schema
         )
+        if prompt_toks is not None or fb_prompt_toks is not None:
+            prompt_toks = (prompt_toks or 0) + (fb_prompt_toks or 0)
+        if comp_toks is not None or fb_comp_toks is not None:
+            comp_toks = (comp_toks or 0) + (fb_comp_toks or 0)
         try:
             validated_data = ReceiptSchema.model_validate_json(raw_content)
         except ValidationError as err:
+            req_id = request_id_ctx.get()
+            logger.error(
+                "schema_validation_failed_after_fallback",
+                extra={"raw_output_preview": raw_content[:500]},
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to validate generated JSON against schema: {raw_content}",
+                detail=(
+                    "Failed to validate generated JSON against receipt schema "
+                    f"(request_id={req_id})."
+                ),
             ) from err
 
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)

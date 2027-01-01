@@ -132,6 +132,8 @@ def test_extract_triggers_schema_fallback(client: TestClient, monkeypatch: pytes
     assert resp.status_code == 200
     body = resp.json()
     assert body["meta"]["fallback_used"] is True
+    assert body["meta"]["prompt_tokens"] == 100
+    assert body["meta"]["completion_tokens"] == 80
     assert mock_post.await_count == 2
     # Second call should pass JSON schema dict instead of "json"
     second_call_format = mock_post.await_args_list[1].kwargs["json"]["format"]
@@ -179,6 +181,9 @@ def test_extract_invalid_after_fallback_returns_500(client: TestClient, monkeypa
 
     resp = client.post("/extract", json={"raw_ocr_text": "Invalid receipt"})
     assert resp.status_code == 500
+    detail = resp.json()["detail"]
+    assert "request_id=" in detail
+    assert invalid not in detail
 
 
 def test_extract_image_happy_path(client: TestClient, monkeypatch: pytest.MonkeyPatch):

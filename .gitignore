@@ -26,6 +26,7 @@ htmlcov/
 # Environment & IDE files
 .env
 .env.*
+!.env.example
 .vscode/
 .DS_Store
 Thumbs.db
