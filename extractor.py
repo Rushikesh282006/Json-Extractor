@@ -138,7 +138,7 @@ async def check_ollama_health(client: httpx.AsyncClient, settings: Settings) -> 
 
     target_prefix = settings.ollama_model.split(":")[0]
     model_available = any(
-        m ==  settings.ollama_model or m.split(":")[0] == target_prefix for m in models
+        m == settings.ollama_model or m.split(":")[0] == target_prefix for m in models
     )
     if not model_available:
         raise HTTPException(

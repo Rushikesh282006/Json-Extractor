@@ -1,3 +1,4 @@
+import json
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -343,8 +344,6 @@ async def export_extraction(
         "created_at": detail.created_at,
         "updated_at": detail.updated_at,
     }
-    import json
-
     return Response(
         content=json.dumps(export_payload, indent=2),
         media_type="application/json",

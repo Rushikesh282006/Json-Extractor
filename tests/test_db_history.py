@@ -183,3 +183,56 @@ def test_extract_batch_mixed_items_and_size_limit(isolated_client: TestClient):
     too_many = ["item"] * (main.settings.max_batch_size + 1)
     limit_resp = isolated_client.post("/extract-batch", json={"items": too_many})
     assert limit_resp.status_code == 422
+
+
+def test_csv_export_neutralizes_formula_injection(isolated_client: TestClient):
+    malicious = {
+        "menu": [
+            {"nm": "=CMD|' /C calc'!A0", "cnt": "+1", "price": "1.00"},
+            {"nm": "@SUM(1+1)", "cnt": "1", "price": "2.00"},
+        ],
+        "total": {"total_price": "3.00"},
+    }
+    with patch.object(
+        main.http_client,
+        "post",
+        new=AsyncMock(return_value=_mock_ollama_response(malicious)),
+    ):
+        ext_id = isolated_client.post("/extract", json={"raw_ocr_text": "receipt"}).json()["id"]
+
+    csv_resp = isolated_client.get(f"/extractions/{ext_id}/export?format=csv")
+    assert csv_resp.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(csv_resp.text)))
+    assert rows[0]["item_name"].startswith("'=")
+    assert rows[0]["item_qty"].startswith("'+")
+    assert rows[1]["item_name"].startswith("'@")
+
+
+def test_patch_and_export_not_found(isolated_client: TestClient):
+    fix = {"data": {"menu": [{"nm": "Tea", "price": "3.00"}], "total": {"total_price": "3.00"}}}
+    assert isolated_client.patch("/extractions/missing-id", json=fix).status_code == 404
+    assert isolated_client.get("/extractions/missing-id/export?format=csv").status_code == 404
+    assert isolated_client.get("/extractions/missing-id/export?format=json").status_code == 404
+
+
+def test_extract_image_persists_to_history(isolated_client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(main, "extract_text_from_image", lambda *_, **__: "Coffee 4.00\nTotal 4.00")
+    sample = {"menu": [{"nm": "Coffee", "price": "4.00"}], "total": {"total_price": "4.00"}}
+    with patch.object(
+        main.http_client,
+        "post",
+        new=AsyncMock(return_value=_mock_ollama_response(sample)),
+    ):
+        resp = isolated_client.post(
+            "/extract-image",
+            files={"file": ("receipt.png", b"fake-png-bytes", "image/png")},
+        )
+
+    assert resp.status_code == 200
+    ext_id = resp.json()["id"]
+    assert ext_id is not None
+
+    listing = isolated_client.get("/extractions").json()
+    assert listing["total"] == 1
+    assert listing["items"][0]["id"] == ext_id
+    assert listing["items"][0]["source"] == "image"

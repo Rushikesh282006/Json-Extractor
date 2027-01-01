@@ -17,8 +17,8 @@ from pydantic import ValidationError
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 from eval.metrics import compute_cer, compute_wer  # noqa: E402
-from main import ReceiptSchema  # noqa: E402
 from ocr import extract_text_from_image  # noqa: E402
+from schemas import ReceiptSchema  # noqa: E402
 
 
 OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"

@@ -196,6 +196,16 @@ def _record_to_detail(record: ExtractionRecord) -> ExtractionDetailResponse:
     )
 
 
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_csv_cell(value: object) -> object:
+    """Neutralize spreadsheet formula injection in CSV string cells."""
+    if isinstance(value, str) and value.startswith(_CSV_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
+
 def format_extraction_csv(detail: ExtractionDetailResponse) -> str:
     """Serialize an extraction's active receipt items and totals as CSV."""
     active = detail.corrected_data if detail.is_corrected and detail.corrected_data else detail.data
@@ -224,33 +234,33 @@ def format_extraction_csv(detail: ExtractionDetailResponse) -> str:
         for item in active.menu:
             writer.writerow(
                 [
-                    detail.id,
-                    detail.source,
+                    _safe_csv_cell(detail.id),
+                    _safe_csv_cell(detail.source),
                     detail.is_corrected,
-                    item.nm,
-                    item.cnt or "",
-                    item.price,
-                    subtotal_price or "",
-                    tax_price or "",
-                    active.total.total_price,
-                    warnings_joined,
-                    detail.created_at,
+                    _safe_csv_cell(item.nm),
+                    _safe_csv_cell(item.cnt or ""),
+                    _safe_csv_cell(item.price),
+                    _safe_csv_cell(subtotal_price or ""),
+                    _safe_csv_cell(tax_price or ""),
+                    _safe_csv_cell(active.total.total_price),
+                    _safe_csv_cell(warnings_joined),
+                    _safe_csv_cell(detail.created_at),
                 ]
             )
     else:
         writer.writerow(
             [
-                detail.id,
-                detail.source,
+                _safe_csv_cell(detail.id),
+                _safe_csv_cell(detail.source),
                 detail.is_corrected,
                 "",
                 "",
                 "",
-                subtotal_price or "",
-                tax_price or "",
-                active.total.total_price,
-                warnings_joined,
-                detail.created_at,
+                _safe_csv_cell(subtotal_price or ""),
+                _safe_csv_cell(tax_price or ""),
+                _safe_csv_cell(active.total.total_price),
+                _safe_csv_cell(warnings_joined),
+                _safe_csv_cell(detail.created_at),
             ]
         )
     return buf.getvalue()
